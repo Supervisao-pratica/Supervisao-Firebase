@@ -3,9 +3,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"/>
-<meta name="sgt-build" content="V88-EXCEL-MENSAL-2026-12-02"/>
+<meta name="sgt-build" content="V89-FILTROS-SINCRONIA-2026-12-02"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>S.G.T. - Gestão de Turmas - Revisão V88</title>
+<title>S.G.T. - Gestão de Turmas - Revisão V89</title>
 <link href="./manifest.webmanifest" rel="manifest"/><meta content="#004587" name="theme-color"/>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
@@ -12233,14 +12233,14 @@ const base=()=>STATE.scope==='tecnico'?(DB.tec||[]):(DB.quali||[]);
 const abrangencia=()=>STATE.abrangencia||'parana';
 const compat=a=>abrangencia()==='todos'||abr(a)===abrangencia();
 const active=a=>{try{return typeof analyzeStatus!=='function'||analyzeStatus(a).status!=='desligado'}catch(e){return true}};
-function options(el,first,values,current){el.innerHTML=`<option value="">${first}</option>`+values.map(v=>`<option value="${v}">${v}${UFS.includes(v)?' - '+NOMES[v]:''}</option>`).join('');if(values.includes(current))el.value=current;}
+function options(el,first,values,current){const markup=`<option value="">${first}</option>`+values.map(v=>`<option value="${v}">${v}${UFS.includes(v)?' - '+NOMES[v]:''}</option>`).join('');if(el.innerHTML!==markup)el.innerHTML=markup;el.value=values.includes(current)?current:'';}
 function relabel(id,text){const el=document.getElementById(id);const label=el?.parentElement?.querySelector('label');if(label)label.textContent=text;}
 function studentsFor(scopeAll=false){let x=scopeAll?[...(DB.quali||[]),...(DB.tec||[])]:base();return x.filter(compat);}
 window.setupFilters=function(){const r=document.getElementById('filterRegiao'),c=document.getElementById('filterCidade');if(!r||!c)return;const oldR=r.value,oldC=c.value,students=studentsFor();if(abrangencia()==='rede'){relabel('filterRegiao','Estado (UF)');options(r,'Todas as UFs',[...new Set(students.map(ufAluno).filter(u=>u&&u!=='PR'))].sort(),oldR)}else if(abrangencia()==='todos'){relabel('filterRegiao','Região / Estado (UF)');const regs=[...new Set(students.filter(a=>ufAluno(a)==='PR').map(a=>a.regiao).filter(Boolean))].sort();const ufs=[...new Set(students.filter(a=>ufAluno(a)!=='PR').map(ufAluno).filter(Boolean))].sort();options(r,'Todas as Regiões e UFs',[...regs,...ufs],oldR)}else{relabel('filterRegiao','Região');options(r,'Todas as Regiões',[...new Set(students.map(a=>a.regiao).filter(Boolean))].sort(),oldR)}window.handleRegionChange(oldC)};
 window.handleRegionChange=function(preferred){const r=document.getElementById('filterRegiao'),c=document.getElementById('filterCidade');if(!r||!c)return;const selected=r.value,old=typeof preferred==='string'?preferred:c.value;let x=studentsFor();if(selected)x=x.filter(a=>UFS.includes(selected)?ufAluno(a)===selected:norm(a.regiao)===norm(selected));options(c,'Todas as Cidades',[...new Set(x.map(a=>String(a.cidade||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')),old);if(typeof runFilter==='function')runFilter();};
 const originalRun=window.runFilter||runFilter;
 window.runFilter=function(){const r=document.getElementById('filterRegiao')?.value||'',c=document.getElementById('filterCidade')?.value||'';originalRun();STATE.filter=(STATE.filter||[]).filter(a=>compat(a)&&(!r||(UFS.includes(r)?ufAluno(a)===r:norm(a.regiao)===norm(r)))&&(!c||norm(a.cidade)===norm(c)));STATE.page=1;if(typeof changePage==='function')changePage(0);if(typeof renderCharts==='function')renderCharts(STATE.scope==='qualificacao'?122:0);if(typeof window.renderMapaBrasil==='function')window.renderMapaBrasil();};
-window.setupPlanningFilters=function(){const r=document.getElementById('planRegiao'),c=document.getElementById('planCidade');if(!r||!c)return;const students=studentsFor(true).filter(active),old=r.value;if(abrangencia()==='rede'){relabel('planRegiao','Filtrar por Estado (UF)');options(r,'Selecione uma UF',[...new Set(students.map(ufAluno).filter(u=>u&&u!=='PR'))].sort(),old)}else if(abrangencia()==='todos'){relabel('planRegiao','Filtrar por Região / UF');options(r,'Selecione uma Região ou UF',[...new Set([...students.filter(a=>ufAluno(a)==='PR').map(a=>a.regiao),...students.filter(a=>ufAluno(a)!=='PR').map(ufAluno)].filter(Boolean))].sort(),old)}else{relabel('planRegiao','Filtrar por Região');options(r,'Selecione uma Região',[...new Set(students.map(a=>a.regiao).filter(Boolean))].sort(),old)}options(c,'Todas as Cidades',[],"");if(r.value)window.handlePlanningRegionChange();};
+window.setupPlanningFilters=function(){const r=document.getElementById('planRegiao'),c=document.getElementById('planCidade');if(!r||!c)return;const students=studentsFor(true).filter(active),old=r.value;if(abrangencia()==='rede'){relabel('planRegiao','Filtrar por Estado (UF)');options(r,'Selecione uma UF',[...new Set(students.map(ufAluno).filter(u=>u&&u!=='PR'))].sort(),old)}else if(abrangencia()==='todos'){relabel('planRegiao','Filtrar por Região / UF');options(r,'Selecione uma Região ou UF',[...new Set([...students.filter(a=>ufAluno(a)==='PR').map(a=>a.regiao),...students.filter(a=>ufAluno(a)!=='PR').map(ufAluno)].filter(Boolean))].sort(),old)}else{relabel('planRegiao','Filtrar por Região');options(r,'Selecione uma Região',[...new Set(students.map(a=>a.regiao).filter(Boolean))].sort(),old)}if(r.value)window.handlePlanningRegionChange();else options(c,'Todas as Cidades',[],"");};
 window.handlePlanningRegionChange=function(){const r=document.getElementById('planRegiao'),c=document.getElementById('planCidade');if(!r||!c)return;const v=r.value;let x=studentsFor(true).filter(active);if(v)x=x.filter(a=>v==='__TODAS_UFS__'?abr(a)==='rede':UFS.includes(v)?ufAluno(a)===v:norm(a.regiao)===norm(v));options(c,'Todas as Cidades',[...new Set(x.map(a=>String(a.cidade||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')),c.value);if(typeof renderPlanningCandidates==='function')renderPlanningCandidates();};
 const originalCandidates=window.renderPlanningCandidates||renderPlanningCandidates;
 window.renderPlanningCandidates=function(){originalCandidates();const r=document.getElementById('planRegiao')?.value||'',c=document.getElementById('planCidade')?.value||'',box=document.getElementById('planCandidatesList');if(!box)return;const studentIndex76=new Map(studentsFor(true).map(a=>[String(a.id),a]));box.querySelectorAll('[data-student-id],input[type="checkbox"]').forEach(el=>{const id=el.dataset.studentId||el.value;const a=studentIndex76.get(String(id));const row=el.closest('[data-student-id]')||el.closest('label')||el.parentElement;if(a&&row){const ok=compat(a)&&(!r||(r==='__TODAS_UFS__'?abr(a)==='rede':UFS.includes(r)?ufAluno(a)===r:norm(a.regiao)===norm(r)))&&(!c||norm(a.cidade)===norm(c));row.style.display=ok?'':'none'}})};
@@ -13052,8 +13052,9 @@ button[onclick*="openEmailModal"]:disabled,button[onclick*="openRateioModal"]:di
   const sel=document.getElementById('planRegiao');if(!sel)return;
   let valor=p.regiao;const existente=[...sel.options].find(o=>norm(o.value||o.textContent)===norm(p.regiao));if(existente)valor=existente.value;
   sel.innerHTML=`<option value="${esc(valor)}">${esc(p.regiao)}</option>`;sel.value=valor;sel.disabled=true;
+  const cidade=document.getElementById('planCidade'),cidadeAnterior=cidade?.value;
   if(typeof updatePlanCities==='function')updatePlanCities();
-  const cidade=document.getElementById('planCidade');if(cidade)cidade.disabled=false;
+  if(cidade){cidade.disabled=false;if([...cidade.options].some(o=>o.value===cidadeAnterior))cidade.value=cidadeAnterior;}
   if(typeof renderPlanningCandidates==='function')renderPlanningCandidates();
  }
  const setupOriginal=window.setupPlanningFilters;
@@ -13192,7 +13193,7 @@ body.workflow-operador-v23 #btnQuali,body.workflow-operador-v23 #btnTec,body.wor
   c.disabled=false;if(typeof renderPlanningCandidates==='function')renderPlanningCandidates();
  };
  const setup=window.setupPlanningFilters;
- window.setupPlanningFilters=function(){const r=setup.apply(this,arguments);setTimeout(window.atualizarCidadesUsuarioV24,0);return r};
+ window.setupPlanningFilters=function(){const cidade=document.getElementById('planCidade'),previous=cidade?.value;const r=setup.apply(this,arguments);window.atualizarCidadesUsuarioV24();if(cidade&&[...cidade.options].some(o=>o.value===previous)&&cidade.value!==previous){cidade.value=previous;if(typeof renderPlanningCandidates==='function')renderPlanningCandidates();}return r};
  const region=window.handlePlanningRegionChange;
  window.handlePlanningRegionChange=function(){if(perfil()){window.atualizarCidadesUsuarioV24();return}return region.apply(this,arguments)};
  function existeNotificacao(req){return DB.notificacoes_planejamento.some(n=>n.tipo==='exclusao'&&(n.solicitacaoId===req.id||(n.contexto===req.contexto&&n.criadaEm===req.criadaEm)))}
@@ -13643,7 +13644,7 @@ const consoleError38=console.error.bind(console);
 console.error=function(...args){consoleError38(...args);const message=args.filter(x=>typeof x==='string').join(' ');if(message.toLowerCase().includes('@firebase/firestore')&&quota38(message))reportQuota38();};
 function scheduleFlush38(){if(flushQueued38)return flushQueued38;const task=serial(flush);flushQueued38=task;task.then(()=>{if(flushQueued38===task)flushQueued38=null},()=>{if(flushQueued38===task)flushQueued38=null});return task;}
 function observeWait38(promise,label,ms=15000){let timer=setTimeout(()=>{tell(quotaReported38?QUOTA_MESSAGE38:label+' ainda aguarda confirmação da nuvem. A operação continua; novas tentativas não serão duplicadas.',true)},ms);return Promise.resolve(promise).finally(()=>clearTimeout(timer));}
-function tell(text,error=false){if(quotaReported38){text=QUOTA_MESSAGE38;error=true;}if(window.__LOCAL_CACHE_FAILED__){const warning='Armazenamento local cheio: mantenha esta aba aberta até confirmar o envio à nuvem. ';text=/dispositivo|salvas neste/i.test(text)?warning:warning+text;error=true;}errorMessage=error?text:'';const el=document.getElementById('saveStatus');if(el){el.textContent=text;el.classList.remove('hidden');el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.color=error?'#b45309':'#036642'} }
+function tell(text,error=false){if(quotaReported38){text=QUOTA_MESSAGE38;error=true;}if(window.__LOCAL_CACHE_FAILED__){const warning='Armazenamento local cheio: mantenha esta aba aberta até confirmar o envio à nuvem. ';text=/dispositivo|salvas neste/i.test(text)?warning:warning+text;error=true;}errorMessage=error?text:'';const el=document.getElementById('saveStatus');if(el){if(el.textContent===text&&el.dataset.error89===String(error))return;el.dataset.error89=String(error);el.textContent=text;el.classList.remove('hidden');el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.color=error?'#b45309':'#036642'} }
 function fail(e){if(quota38(e)){reportQuota38();return}console.error('[V29]',e);window.__ULTIMO_ERRO_NUVEM__={codigo:e.code||'erro',mensagem:e.message};tell('Alterações locais preservadas; '+(e.code==='permission-denied'?'Firebase recusou a permissão. Verifique as regras publicadas.':e.message),true)}
 function serial(fn){const next=chain.catch(()=>{}).then(()=>observeWait38(Promise.resolve().then(fn),'Sincronização'));chain=next;return next}
 function ref(name){return firebase.firestore().collection('banco_senac').doc(name)}
@@ -13810,7 +13811,13 @@ async function localRead(){
  if(current)throw Error('A cópia local não pôde ser lida. Não limpe os dados do navegador; preserve este dispositivo para recuperação.');
  return null;
 }
-function refreshImmediateV35(){if(!ready)return;if(editingPlan()){refreshDeferred=true;refreshActions();return;}try{setupFilters();if(!document.getElementById('viewPlanejamento')?.classList.contains('hidden')){setupPlanningFilters();initPlanSelector();}if(profile()&&STATE.planContext&&!owns(STATE.planContext,profile()))STATE.planContext=Object.keys(DB.planning||{}).find(c=>owns(c,profile()))||null;if(!document.getElementById('viewPlanejamento')?.classList.contains('hidden'))renderPlanningTable();if(admin()&&!document.getElementById('viewDashboard')?.classList.contains('hidden'))runFilter();window.atualizarCidadesUsuarioV24?.();refreshActions();if(document.getElementById('workflowNotificationsModal')?.classList.contains('open')){if(notificationView59==='system')showSystem59(systemPage59);else showNotifications(false)}}catch(e){console.warn('Atualização visual',e)}}
+function refreshImmediateV35(){if(!ready)return;if(editingPlan()){refreshDeferred=true;refreshActions();return;}try{
+ const planningVisible=!document.getElementById('viewPlanejamento')?.classList.contains('hidden');
+ if(profile()&&STATE.planContext&&!owns(STATE.planContext,profile()))STATE.planContext=Object.keys(DB.planning||{}).find(c=>owns(c,profile()))||null;
+ if(planningVisible){setupPlanningFilters();initPlanSelector();}
+ else if(admin()&&!document.getElementById('viewDashboard')?.classList.contains('hidden')){setupFilters();runFilter();}
+ refreshActions();if(document.getElementById('workflowNotificationsModal')?.classList.contains('open')){if(notificationView59==='system')showSystem59(systemPage59);else showNotifications(false)}
+ }catch(e){console.warn('Atualização visual',e)}}
 let refreshTimerV35=null;function refresh(){clearTimeout(refreshTimerV35);refreshTimerV35=setTimeout(refreshImmediateV35,180)}
 function openShell(){const first=shellSession!==uid();if(first){shellSession=uid();startApp(profile()?'planning_user':email()==='visitante@senac.br'?'visitor':'admin',profile()?.regiao||'Todas');}window.APP_READ_ONLY=!ready||email()==='visitante@senac.br';document.body.classList.toggle('v29-loading',!ready);if(profile()){STATE.userType='planning_user';STATE.userRegion=profile().regiao;document.getElementById('roleDisplay').textContent='Planejamento · '+profile().nome;if(first)switchTab('planejamento')}refreshActions()}
 async function decode(meta){if(meta.chunked)return carregarNuvemV9633(firebase.firestore(),meta);return meta.payload?JSON.parse(LZString.decompressFromBase64(meta.payload)):meta}
@@ -14065,8 +14072,11 @@ function validateOp(o,p,data){
   }
  }
 }
+const checkedInbox89=new Set();
 async function ingest(p,message){
  if(!ready||!admin()||message?.schema!=='senac-collaboration-v29')return;
+ const ack89=new Set(submittedData40()._collabAck?.[p.id]||[]),reviewed89=new Set(message.reviewedErrors||[]);
+ if(checkedInbox89.has(p.id)&&(message.ops||[]).every(o=>o&&ack89.has(o.id))&&!(submittedData40()._collabErrors?.[p.id]||[]).some(e=>reviewed89.has(e.id)))return;
  await rebase32();
  let candidate=clone(submittedData40()),count=0;candidate._collabAck??={};candidate._collabErrors??={};candidate._collabAck[p.id]??=[];candidate._collabErrors[p.id]??=[];const reviewed=new Set(Array.isArray(message.reviewedErrors)?message.reviewedErrors:[]),errorsBefore=candidate._collabErrors[p.id].length;candidate._collabErrors[p.id]=candidate._collabErrors[p.id].filter(e=>!reviewed.has(e.id));const reviewedChanged=candidate._collabErrors[p.id].length!==errorsBefore;
  const priority66=o=>o?.field==='renomeacoes_planejamento'?0:o?.field==='workflow_planejamento'&&o.before===null?1:2;const operations=[...(message.ops||[])].sort((a,b)=>priority66(a)-priority66(b));
@@ -14084,14 +14094,14 @@ async function ingest(p,message){
   count++;
  }
  const doneBefore54=Object.keys(candidate._conclusions54||{}).length;candidate=finalizeConclusions54(candidate,p);if(Object.keys(candidate._conclusions54||{}).length!==doneBefore54)count++;
- if(!count){if(reviewedChanged){applySubmitted40(candidate);await localStore();await flush()}return}
+ if(!count){if(reviewedChanged){applySubmitted40(candidate);await localStore();await flush()}checkedInbox89.add(p.id);return}
  // Alterações reprovadas ficam registradas na resposta; o original local permanece no backup.
- applySubmitted40(candidate);refresh();await localStore();await flush();
+ applySubmitted40(candidate);refresh();await localStore();await flush();checkedInbox89.add(p.id);
 }
 async function receiveGlobal(doc,token){
  if(token!==session||!doc.exists||doc.metadata.hasPendingWrites||doc.metadata.fromCache)return;
  if(ready&&Date.now()<planningEditUntil){deferredGlobal=[doc,token];releaseDeferredPlanningSync();return;}
- const meta=doc.data(),gen=String(meta.generation||meta.updatedAt||'');if(ready&&Number(meta.updatedAt)<Number(baseline?.updatedAt))return;if(gen===generation&&ready){cloudConfirmed38=true;tell('Base conferida com a nuvem.');if(admin()&&needsReplay){needsReplay=false;await flush()}return;}
+ const meta=doc.data(),gen=String(meta.generation||meta.updatedAt||'');if(ready&&Number(meta.updatedAt)<Number(baseline?.updatedAt))return;if(gen===generation&&ready){cloudConfirmed38=true;if(admin()&&needsReplay){needsReplay=false;await flush()}return;}
  const remote=await decode(meta);if(token!==session)return;cloudConfirmed38=true;const current=clone(submittedData40());
  const combined=baseline?reconcileGlobal(baseline,current,remote):remote;
  baseline=clone(remote);generation=gen;applySubmitted40(combined);ready=true;window.APP_READ_ONLY=email()==='visitante@senac.br';openShell();await localStore();refresh();tell('Base atualizada pela nuvem.');if(admin()){if(!same(submittedData40(),baseline)){await flush()}else{await publishRegions(remote)}for(const p of Object.values(USERS))if(inbox[p.id])await ingest(p,inbox[p.id]);}
@@ -14109,18 +14119,18 @@ async function receiveOwnCollaboration(doc,token){
  if(collabQueue.length!==before){await localStore();renderSave40();tell('Alterações de outro dispositivo localizadas; aguardando consolidação administrativa.');}
 }
 let deferredRegion=null,deferredGlobal=null,refreshDeferred=false,planningEditUntil=0,deferredEditTimer=null;
-function editingPlan(){return document.activeElement?.matches?.('#planContent input,#planContent textarea,#planContent select,#planContent [contenteditable=true],#v30-attention-text,#studentModal input,#studentModal textarea,#studentModal select')||Date.now()<planningEditUntil;}
+function editingPlan(){return document.activeElement?.matches?.('#planContent input,#planContent textarea,#planContent select,#planContent [contenteditable=true],#planSidebar input,#planSidebar select,#v30-attention-text,#studentModal input,#studentModal textarea,#studentModal select')||Date.now()<planningEditUntil;}
 document.addEventListener('input',e=>{if(e.target.closest?.('#planContent'))planningEditUntil=Date.now()+900},{capture:true,passive:true});
 document.addEventListener('change',e=>{if(e.target.closest?.('#planContent'))planningEditUntil=Date.now()+900},{capture:true,passive:true});
 function releaseDeferredPlanningSync(){clearTimeout(deferredEditTimer);deferredEditTimer=setTimeout(()=>{if(Date.now()<planningEditUntil)return releaseDeferredPlanningSync();if(deferredGlobal){const d=deferredGlobal;deferredGlobal=null;serial(()=>receiveGlobal(...d)).catch(fail);return}if(deferredRegion){const d=deferredRegion;deferredRegion=null;serial(()=>receiveRegion(...d)).catch(fail);return}if(refreshDeferred){refreshDeferred=false;refresh()}},950)}
-document.addEventListener('focusout',e=>{if(e.target.closest?.('#planContent,#studentModal'))releaseDeferredPlanningSync()},true);
+document.addEventListener('focusout',e=>{if(e.target.closest?.('#planContent,#planSidebar,#studentModal'))releaseDeferredPlanningSync()},true);
 async function receiveRegion(doc,token){
  if(token!==session||doc.metadata.hasPendingWrites||doc.metadata.fromCache)return;
  if(!doc.exists){tell('Aguardando o administrador abrir a versão revisada para disponibilizar sua região.');return}
  if(ready&&Date.now()<planningEditUntil){deferredRegion=[doc,token];releaseDeferredPlanningSync();return;}
  const data=doc.data();
  const signature=data.chunked?String(data.storageGeneration||''):JSON.stringify([data.payload,data.ack||[],data.errors||[]]);
- if(signature===lastRegionSnapshot){cloudConfirmed38=true;tell(collabQueue.length||pending.length?'Envio recebido; aguardando confirmação administrativa.':'Região conferida com a nuvem.');return;}
+ if(signature===lastRegionSnapshot){cloudConfirmed38=true;return;}
  const envelope=await readRegionalEnvelopeV291(data);
  if(token!==session)return;
  const remote=envelope.remote;cloudConfirmed38=true;
@@ -14156,7 +14166,7 @@ window.carregarBaseAposAutenticacao=async function(){
  }
  document.getElementById('globalLoader')?.classList.add('hidden');scheduleResume39();
 };
-firebase.auth().onAuthStateChanged(u=>{if(!u){clearTimeout(quotaTimer39);clearTimeout(resumeTimer39);quotaTimer39=null;resumeTimer39=null;clearInterval(presenceTimerV297);presenceStopsV297.forEach(fn=>fn());presenceStopsV297=[];quotaUntil38=0;quotaReported38=false;stops.forEach(f=>f());stops=[];session='';shellSession='';lastRegionSnapshot='';ready=false;baseline=null;submitted40=null;dirty40=false;savePhase41='';saveLocal41=false;recoveryMode42=false;recovered42=false;lastRequested42=null;lastDurable42=0;regionalPublished40.clear();generation=null;pending=[];collabQueue=[];acknowledgedOps=new Set();reviewedErrorIds=new Set();reviewedErrorsDirty=false;lastLocal=null;clearTimeout(writeTimer);clearTimeout(retryTimer32);retryPending32=false;retryDelay32=1000}else window.carregarBaseAposAutenticacao().catch(fail)});
+firebase.auth().onAuthStateChanged(u=>{if(!u){clearTimeout(quotaTimer39);clearTimeout(resumeTimer39);quotaTimer39=null;resumeTimer39=null;clearInterval(presenceTimerV297);presenceStopsV297.forEach(fn=>fn());presenceStopsV297=[];quotaUntil38=0;quotaReported38=false;stops.forEach(f=>f());stops=[];session='';shellSession='';lastRegionSnapshot='';ready=false;baseline=null;submitted40=null;dirty40=false;savePhase41='';saveLocal41=false;recoveryMode42=false;recovered42=false;lastRequested42=null;lastDurable42=0;regionalPublished40.clear();checkedInbox89.clear();generation=null;pending=[];collabQueue=[];acknowledgedOps=new Set();reviewedErrorIds=new Set();reviewedErrorsDirty=false;lastLocal=null;clearTimeout(writeTimer);clearTimeout(retryTimer32);retryPending32=false;retryDelay32=1000}else window.carregarBaseAposAutenticacao().catch(fail)});
 window.addEventListener('online',()=>scheduleFlush38().catch(fail));
 function attentionRecipient(ctx){const id=DB.workflow_planejamento?.[ctx]?.responsavelId;return Object.entries(USERS).find(([,p])=>p.id===id)?.[0];}
 window.addPlanningAttention=async function(text){const actionBefore40=clone(DB);
@@ -14878,7 +14888,7 @@ for(const name of ['processarFrequenciaPedagogica','processarAtualizacaoSupervis
   window.SenacV29?.refreshActions();return result;
  };
 }
-document.title=document.title.replace(/Versão 55 Corrigida|Revisão V55/,'Revisão V88');
+document.title=document.title.replace(/Versão 55 Corrigida|Revisão V55/,'Revisão V89');
 
 window.SGTV54={version:'54',pendingRenders:()=>pending.size};
 })();
