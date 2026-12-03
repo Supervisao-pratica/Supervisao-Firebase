@@ -3,9 +3,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"/>
-<meta name="sgt-build" content="V90-INDICADORES-FILTROS-2026-12-03"/>
+<meta name="sgt-build" content="V91-EXCEL-HORARIOS-2026-12-03"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>S.G.T. - Gestão de Turmas - Revisão V90</title>
+<title>S.G.T. - Gestão de Turmas - Revisão V91</title>
 <link href="./manifest.webmanifest" rel="manifest"/><meta content="#004587" name="theme-color"/>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
@@ -3299,7 +3299,7 @@ window.localizarAlunoMestrePlanejamento =
                 'Empresa': r.item.empresa ? r.item.empresa.razao : '',
                 'Turma': r.item.turma || '',
                 'Supervisor': r.item.supervisor ? r.item.supervisor.display : '',
-                'Curso do Aprendiz': String(r.item.curso || r.item.programa || ''), 'Telefone/WhatsApp do Supervisor': String(r.item.supervisor?.celular || r.item.supervisor?.tel || r.item.supervisor?.telefone || r.item.supervisor?.fone || ''), 'E-mail do Supervisor': String(r.item.supervisor?.email || '')
+                'Curso do Aprendiz': String(r.item.curso || r.item.programa || ''), 'Telefone/WhatsApp do Supervisor': String(r.item.supervisor?.celular || r.item.supervisor?.tel || r.item.supervisor?.telefone || r.item.supervisor?.fone || ''), 'E-mail do Supervisor': String(r.item.supervisor?.email || ''), 'Horário da atividade teórica': String(r.item.teoria || ''), 'Horário da prática profissional': String(r.item.pratica || '')
             });
 
             const dadosUrgentes = window.lastRelatorioData.filter(r => r.statusRelatorio === 'urgente').map(formatRow);
@@ -12533,7 +12533,7 @@ function scope(){return String(window.lastRelatorioAbrangencia||STATE.abrangenci
 function label(){return scope()==='rede'?'REDE NACIONAL':scope()==='todos'?'PARANÁ + REDE (SEÇÕES SEPARADAS)':'PARANÁ'}
 const oldGerar=window.gerarRelatorioVisitasMes;window.gerarRelatorioVisitasMes=function(){const r=oldGerar.apply(this,arguments);setTimeout(()=>{const m=document.getElementById('modalRelatorioMes');if(!m)return;const head=m.querySelector('h2,h3');if(head&&!head.querySelector('.rel-scope-badge'))head.insertAdjacentHTML('beforeend',`<span class="rel-scope-badge">${label()}</span>`);const body=m.querySelector('.overflow-y-auto');if(body&&!body.querySelector('.rel-scope-note'))body.insertAdjacentHTML('afterbegin',`<div class="rel-scope-note">Abrangência aplicada: ${label()}. ${scope()==='rede'?'Filtros e agrupamentos usam UF e cidade.':scope()==='parana'?'Filtros e agrupamentos usam região e cidade.':'Os dados permanecem identificados como Paraná ou Rede e não compartilham subtotais.'}</div>`)},0);return r};
 // Excel sistêmico: além das abas por prazo, inclui recortes territoriais separados quando o escopo for Todos.
-const oldExport=window.exportarRelatorioExcel;window.exportarRelatorioExcel=function(){if(scope()!=='todos')return oldExport.apply(this,arguments);if(!window.lastRelatorioData?.length||typeof XLSX==='undefined')return oldExport.apply(this,arguments);const rows=window.lastRelatorioData,fmt=r=>({'Nome do Aluno':r.item.nome||'','Abrangência':rede(r.item)?'REDE':'PARANÁ','UF':uf(r.item),'Região':rede(r.item)?'':(r.item.regiao||''),'Cidade':r.item.cidade||'','Status':r.statusRelatorio==='urgente'?'URGENTE':r.statusRelatorio==='atrasado'?'ATRASADO':'NESTE MÊS','Data / Previsão':r.dataMostrada||'','Visitas Feitas':r.vDone,'Empresa':r.item.empresa?.razao||'','Turma':r.item.turma||'','Supervisor':r.item.supervisor?.display||'','Curso do Aprendiz': String(r.item.curso || r.item.programa || ''), 'Telefone/WhatsApp do Supervisor': String(r.item.supervisor?.celular || r.item.supervisor?.tel || r.item.supervisor?.telefone || r.item.supervisor?.fone || ''), 'E-mail do Supervisor': String(r.item.supervisor?.email || '')});const wb=XLSX.utils.book_new(),pr=rows.filter(r=>!rede(r.item)).map(fmt),rd=rows.filter(r=>rede(r.item)).map(fmt);XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(pr),'Paraná');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rd),'Rede');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.map(fmt)),'Consolidado identificado');XLSX.writeFile(wb,`Relatorio_Visitas_Parana_Rede_${new Date().toLocaleDateString('pt-BR').replace(/\//g,'-')}.xlsx`)};
+const oldExport=window.exportarRelatorioExcel;window.exportarRelatorioExcel=function(){if(scope()!=='todos')return oldExport.apply(this,arguments);if(!window.lastRelatorioData?.length||typeof XLSX==='undefined')return oldExport.apply(this,arguments);const rows=window.lastRelatorioData,fmt=r=>({'Nome do Aluno':r.item.nome||'','Abrangência':rede(r.item)?'REDE':'PARANÁ','UF':uf(r.item),'Região':rede(r.item)?'':(r.item.regiao||''),'Cidade':r.item.cidade||'','Status':r.statusRelatorio==='urgente'?'URGENTE':r.statusRelatorio==='atrasado'?'ATRASADO':'NESTE MÊS','Data / Previsão':r.dataMostrada||'','Visitas Feitas':r.vDone,'Empresa':r.item.empresa?.razao||'','Turma':r.item.turma||'','Supervisor':r.item.supervisor?.display||'','Curso do Aprendiz': String(r.item.curso || r.item.programa || ''), 'Telefone/WhatsApp do Supervisor': String(r.item.supervisor?.celular || r.item.supervisor?.tel || r.item.supervisor?.telefone || r.item.supervisor?.fone || ''), 'E-mail do Supervisor': String(r.item.supervisor?.email || ''), 'Horário da atividade teórica': String(r.item.teoria || ''), 'Horário da prática profissional': String(r.item.pratica || '')});const wb=XLSX.utils.book_new(),pr=rows.filter(r=>!rede(r.item)).map(fmt),rd=rows.filter(r=>rede(r.item)).map(fmt);XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(pr),'Paraná');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rd),'Rede');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.map(fmt)),'Consolidado identificado');XLSX.writeFile(wb,`Relatorio_Visitas_Parana_Rede_${new Date().toLocaleDateString('pt-BR').replace(/\//g,'-')}.xlsx`)};
 })();
 </script>
 <style id="menus-desligamentos-style">
@@ -14894,7 +14894,7 @@ for(const name of ['processarFrequenciaPedagogica','processarAtualizacaoSupervis
   window.SenacV29?.refreshActions();return result;
  };
 }
-document.title=document.title.replace(/Versão 55 Corrigida|Revisão V55/,'Revisão V90');
+document.title=document.title.replace(/Versão 55 Corrigida|Revisão V55/,'Revisão V91');
 
 window.SGTV54={version:'54',pendingRenders:()=>pending.size};
 })();
