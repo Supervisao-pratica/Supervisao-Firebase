@@ -3,9 +3,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"/>
-<meta name="sgt-build" content="V89-FILTROS-SINCRONIA-2026-12-02"/>
+<meta name="sgt-build" content="V90-INDICADORES-FILTROS-2026-12-03"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>S.G.T. - Gestão de Turmas - Revisão V89</title>
+<title>S.G.T. - Gestão de Turmas - Revisão V90</title>
 <link href="./manifest.webmanifest" rel="manifest"/><meta content="#004587" name="theme-color"/>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
@@ -2556,6 +2556,14 @@ window.localizarAlunoMestrePlanejamento =
             // FUNÇÃO AUXILIAR: Limpa o dado do aluno para comparar
             const normalizar = (texto) => typeof window.removerAcentos === 'function' ? window.removerAcentos(texto) : safeStr(texto);
 
+            const matchesLocation90 = item => {
+                const norm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+                let uf = norm(item.uf || item.estado || item.empresa?.uf || item.empresa?.estado || item.ufEmpresa);
+                if (uf === 'PARANA') uf = 'PR';
+                const isUf = /^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$/.test(reg);
+                return (!reg || (isUf ? uf === reg : norm(item.regiao) === norm(reg))) && (!cid || norm(item.cidade) === norm(cid));
+            };
+
             // 1. FILTRA OS ALUNOS PARA A TABELA (COM A BUSCA INTELIGENTE)
             STATE.filter = rawData.filter(item => { 
                 if (term) {
@@ -2567,8 +2575,7 @@ window.localizarAlunoMestrePlanejamento =
                     if (!nomeOk && !turmaOk && !empresaOk && !cidadeOk) return false; 
                 }
 
-                if(reg && item.regiao !== reg) return false; 
-                if(cid && item.cidade !== cid) return false; 
+                if(!matchesLocation90(item)) return false;
                 
                 const st = analyzeStatus(item); 
                 
@@ -2594,8 +2601,7 @@ window.localizarAlunoMestrePlanejamento =
                     
                     if (!nomeOk && !turmaOk && !empresaOk && !cidadeOk) return false;
                 }
-                if(reg && item.regiao !== reg) return false; 
-                if(cid && item.cidade !== cid) return false; 
+                if(!matchesLocation90(item)) return false;
                 return true; 
             }); 
             
@@ -12332,7 +12338,7 @@ function uf16(a){let u=n16(a?.uf||a?.estado||a?.empresa?.uf||a?.empresa?.estado|
 function pintar16(){document.querySelectorAll('#abrangenciaControl .abr-btn').forEach(b=>{const on=b.dataset.abr===STATE.abrangencia;b.classList.toggle('base-selecionada',on);b.setAttribute('aria-pressed',on?'true':'false')})}
 function separar16(persistir=false){let mudou=false;[...(DB.quali||[]),...(DB.tec||[])].forEach(a=>{const u=uf16(a);if(!u)return;a.empresa=a.empresa||{};if(a.uf!==u||a.estado!==u||a.empresa.uf!==u){a.uf=u;a.estado=u;a.empresa.uf=u;a.empresa.estado=u;mudou=true}const abr=u==='PR'?'parana':'rede';if(a.abrangencia!==abr){a.abrangencia=abr;mudou=true}if(u==='PR'&&n16(a.regiao)==='REDE'){const reg=typeof V9626!=='undefined'&&V9626.regiaoCidade?V9626.regiaoCidade(a.cidade):'';if(reg){a.regiao=reg;mudou=true}}if(u!=='PR'&&a.regiao!=='REDE'){a.regiao='REDE';mudou=true}});if(mudou&&persistir&&typeof saveToStorage==='function')saveToStorage();return mudou}
 const parse16=V9626.parse;V9626.parse=function(rows){const out=parse16.call(this,rows);out.forEach(a=>{const u=uf16(a);a.uf=u;a.estado=u;a.empresa=a.empresa||{};a.empresa.uf=u;a.empresa.estado=u;a.abrangencia=u==='PR'?'parana':'rede';a.regiao=u==='PR'?(V9626.regiaoCidade(a.cidade)||a.regiao||''):'REDE'});return out};
-const run16=window.runFilter;window.runFilter=function(){separar16(false);const sel=document.getElementById('filterRegiao'),city=document.getElementById('filterCidade'),r=sel?.value||'',c=city?.value||'',isUf=UFS16.includes(r);if(isUf&&sel)sel.value='';run16.apply(this,arguments);if(isUf&&sel)sel.value=r;STATE.filter=(STATE.filter||[]).filter(a=>(!isUf||uf16(a)===r)&&(!c||n16(a.cidade)===n16(c)));STATE.page=1;if(typeof renderTable==='function')renderTable();if(typeof renderPagination==='function')renderPagination();if(typeof renderCharts==='function')renderCharts(STATE.scope==='qualificacao'?122:0);if(typeof renderMapaBrasil==='function')renderMapaBrasil();pintar16()};
+const run16=window.runFilter;window.runFilter=function(){separar16(false);const sel=document.getElementById('filterRegiao'),city=document.getElementById('filterCidade'),r=sel?.value||'',c=city?.value||'',isUf=UFS16.includes(r);run16.apply(this,arguments);STATE.filter=(STATE.filter||[]).filter(a=>(!isUf||uf16(a)===r)&&(!c||n16(a.cidade)===n16(c)));STATE.page=1;if(typeof renderTable==='function')renderTable();if(typeof renderPagination==='function')renderPagination();if(typeof renderCharts==='function')renderCharts(STATE.scope==='qualificacao'?122:0);if(typeof renderMapaBrasil==='function')renderMapaBrasil();pintar16()};
 const set16=window.setAbrangenciaRede;window.setAbrangenciaRede=function(v){const r=set16.call(this,v);pintar16();return r};
 const setup16=window.setupFilters;window.setupFilters=function(){separar16(false);const r=setup16.apply(this,arguments);const sel=document.getElementById('filterRegiao');if(STATE.abrangencia==='rede'&&sel){[...sel.options].filter(o=>o.value==='PR').forEach(o=>o.remove())}pintar16();return r};
 window.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{const mudou=separar16(false);setupFilters();runFilter();pintar16();if(mudou&&typeof saveToStorage==='function')saveToStorage()},1300));
@@ -14888,7 +14894,7 @@ for(const name of ['processarFrequenciaPedagogica','processarAtualizacaoSupervis
   window.SenacV29?.refreshActions();return result;
  };
 }
-document.title=document.title.replace(/Versão 55 Corrigida|Revisão V55/,'Revisão V89');
+document.title=document.title.replace(/Versão 55 Corrigida|Revisão V55/,'Revisão V90');
 
 window.SGTV54={version:'54',pendingRenders:()=>pending.size};
 })();
