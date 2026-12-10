@@ -2014,7 +2014,7 @@ window.requestRestore = function() {
 
                 const newData = { 
                     id: STATE.editingId || ("NEW_" + Date.now()), 
-                    nome: getVal('editNome'), turma: getVal('editTurma'), contraturno: getVal('editContraturno'),
+                    nome: getVal('editNome'), turma: getVal('editTurma'), contraturno: document.getElementById('editContraturno') ? getVal('editContraturno') : (alunoAntigo?.contraturno || ''),
                     regiao: regiaoSalva, // <- Salva a região corrigida
                     cidade: cidadeSalva,
                     teoria: getVal('editTeoria'), pratica: getVal('editPratica'),
@@ -2024,8 +2024,8 @@ window.requestRestore = function() {
                         sex: !!document.getElementById('ctSex')?.checked 
                     },
                     cnpj: cnpjSalvo, // <- Salva o CNPJ na raiz do aluno
-                    empresa: { razao: getVal('editEmpresa'), endereco: getVal('editEndereco'), link: normalizarLinkMapa(getVal('editLink'), getVal('editEndereco')), cnpj: cnpjSalvo }, // <- Salva o CNPJ na empresa
-                    supervisor: { display: getVal('editSupervisor'), tel: getVal('editTel'), email: getVal('editEmail') },
+                    empresa: { ...(alunoAntigo?.empresa || {}), razao: getVal('editEmpresa'), endereco: getVal('editEndereco'), link: normalizarLinkMapa(getVal('editLink'), getVal('editEndereco')), cnpj: cnpjSalvo }, // <- Salva o CNPJ na empresa
+                    supervisor: { ...(alunoAntigo?.supervisor || {}), display: getVal('editSupervisor'), tel: getVal('editTel'), email: getVal('editEmail') },
                    ini: dataInicioSegura, // <--- USANDO A VARIÁVEL SEGURA CORRETA
                     fim: dataFimSegura,    // <--- USANDO A VARIÁVEL SEGURA CORRETA
                     visits: finalVisits, 
@@ -3481,7 +3481,7 @@ window.localizarAlunoMestrePlanejamento =
                         else if(s.status === 'desligado') counts.des++; 
                         else counts.enc++; 
                     }); 
-                    CHART_INSTANCES.status = updateDashboardChart93('status', ctxStatus, { 
+                    CHART_INSTANCES.status = updateDashboardChart93('status', ctxStatus, {
                         type: 'doughnut', 
                         data: { labels: ['Ativo/Dia', 'Concluído', 'Sem Atendimento', 'Desligado', 'Outros/Enc'], datasets: [{ data: [counts.ok, counts.completed, counts.atraso, counts.des, counts.enc], backgroundColor: ['#10b981', '#3b82f6', '#ef4444', '#475569', '#cbd5e1'], borderWidth: 0 }] }, 
                         plugins: [inlineLabelsPlugin],
@@ -3514,7 +3514,7 @@ window.localizarAlunoMestrePlanejamento =
                         }
                     }); 
                     
-                    CHART_INSTANCES.visitas = updateDashboardChart93('visitas', ctxVis, { 
+                    CHART_INSTANCES.visitas = updateDashboardChart93('visitas', ctxVis, {
                         type: 'bar', 
                         data: { 
                             labels: vLabels, 
@@ -3537,7 +3537,7 @@ window.localizarAlunoMestrePlanejamento =
                         if (checkServed(i)) regionStats[r].served++; 
                     }); 
                     const sortedRegions = Object.keys(regionStats).map(key => ({ region: key, ...regionStats[key] })).sort((a, b) => b.total - a.total).slice(0, 10); 
-                    CHART_INSTANCES.regioes = updateDashboardChart93('regioes', ctxReg, { 
+                    CHART_INSTANCES.regioes = updateDashboardChart93('regioes', ctxReg, {
                         type: 'bar', 
                         data: { labels: sortedRegions.map(i => i.region), datasets: [{ label: 'Alunos', data: sortedRegions.map(i => i.total), backgroundColor: '#004587' }, { label: 'Atendidos', data: sortedRegions.map(i => i.served), backgroundColor: '#f97316' }] }, 
                         plugins: [inlineLabelsPlugin],
