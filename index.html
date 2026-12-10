@@ -3,9 +3,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"/>
-<meta name="sgt-build" content="V93-DESEMPENHO-2026-12-10"/>
+<meta name="sgt-build" content="V94-IMPORTACAO-HISTORICO-2026-12-10"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>S.G.T. - Gestão de Turmas - Revisão V93</title>
+<title>S.G.T. - Gestão de Turmas - Revisão V94</title>
 <link href="./manifest.webmanifest" rel="manifest"/><meta content="#004587" name="theme-color"/>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
@@ -3752,9 +3752,17 @@ function autoFillCC() { const t = document.getElementById('finTurma').value; doc
         }
 
         // --- SISTEMA DE HISTÓRICO DE ROTEIROS COM BUSCA INTELIGENTE ---
+        function planningHistoryNewest94(names) {
+            const stamp = value => {const t=typeof value==='number'?value:Date.parse(value);return Number.isFinite(t)?t:0;};
+            return names.map((name,index)=>{
+                const meta=DB.workflow_planejamento?.[name];
+                const created=stamp(meta?.criadoEm)||Math.min(...(meta?.historico||[]).filter(x=>['criado','criacao'].includes(x.acao)).map(x=>stamp(x.em)).filter(Boolean),Infinity);
+                return {name,index,time:Number.isFinite(created)?created:0};
+            }).sort((a,b)=>b.time-a.time||b.index-a.index).map(x=>x.name);
+        }
         function openHistoryModal() {
             const listContainer = document.getElementById('historyPlanList');
-            const plans = Object.keys(DB.planning);
+            const plans = planningHistoryNewest94(Object.keys(DB.planning));
             
             // Adiciona a caixa de pesquisa no topo da lista se ela ainda não existir
             let modalBody = listContainer.parentElement;
@@ -12567,12 +12575,12 @@ function uf(a){return String(a?.uf||a?.estado||a?.empresa?.uf||a?.ufEmpresa||a?.
 function all(){return [...(DB.quali||[]),...(DB.tec||[])]}
 function active(a){try{return typeof verificarInativoPlanejamento==='function'?!verificarInativoPlanejamento(a).inativo:!a.isDesligado}catch(e){return !a.isDesligado}}
 function esc(v){return String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
-function findHeader(matrix){for(let r=0;r<Math.min(matrix.length,30);r++){const row=(matrix[r]||[]).map(n),name=row.findIndex(x=>x==='NOME'||x.includes('NOME DO ALUNO')||x.includes('APR NOME')||x.includes('ALUNO'));if(name>=0)return {r,name,cpf:row.findIndex(x=>x.includes('CPF')),turma:row.findIndex(x=>x.includes('TURMA'))}}return {r:-1,name:-1,cpf:-1,turma:-1}}
+function findHeader(matrix){for(let r=0;r<Math.min(matrix.length,30);r++){const row=(matrix[r]||[]).map(n),name=row.findIndex(x=>['NOME','APRENDIZ','APRENDIZES','ALUNO','ALUNOS'].includes(x)||/^NOME (DO |DA |DOS |DAS )?(ALUNOS?|APRENDIZ|APRENDIZES)$/.test(x)||x==='APR NOME');if(name>=0)return {r,name,cpf:row.findIndex(x=>x.includes('CPF')),turma:row.findIndex(x=>x.includes('TURMA'))}}return {r:-1,name:-1,cpf:-1,turma:-1}}
 function parseBook(wb){const rows=[];wb.SheetNames.forEach(sheet=>{const m=XLSX.utils.sheet_to_json(wb.Sheets[sheet],{header:1,defval:'',raw:false}),h=findHeader(m);if(h.name<0)return;for(let r=h.r+1;r<m.length;r++){const row=m[r]||[],nome=String(row[h.name]||'').trim();if(nome&&n(nome)!=='NOME')rows.push({sheet,row:r+1,nome,cpf:h.cpf>=0?dig(row[h.cpf]):'',turma:h.turma>=0?String(row[h.turma]||'').trim():''})}});return rows}
 function match(rec){let cand=all().filter(a=>n(a.nome)===n(rec.nome));if(rec.cpf)cand=cand.filter(a=>dig(a.cpf||a.CPF||a['Apr CPF'])===rec.cpf);if(rec.turma&&cand.length>1)cand=cand.filter(a=>n(a.turma)===n(rec.turma));if(cand.length===1)return {kind:active(cand[0])?'ok':'already',a:cand[0]};if(cand.length>1)return {kind:'amb',cand};return {kind:'no'}}
-window.processarPlanilhaDesligamentos=async function(file){if(!file)return;if(typeof XLSX==='undefined')return alert('A biblioteca de Excel não está disponível.');try{const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),records=parseBook(wb);if(!records.length)return alert('Não encontrei uma coluna de nomes. Use cabeçalhos como Nome, Nome do Aluno ou Apr. Nome.');preview=records.map((r,i)=>({id:i,rec:r,...match(r),selected:false}));preview.forEach(x=>x.selected=x.kind==='ok');renderPreview();document.getElementById('desligamentosPreview').classList.add('open')}catch(e){console.error(e);alert('Não foi possível ler a planilha: '+e.message)}};
+window.processarPlanilhaDesligamentos=async function(file){if(!file)return;if(typeof XLSX==='undefined')return alert('A biblioteca de Excel não está disponível.');try{const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),records=parseBook(wb);if(!records.length)return alert('Não encontrei uma coluna de nomes. Use cabeçalhos como Nome, Alunos, Aprendizes, Nome do Aluno ou Apr. Nome.');preview=records.map((r,i)=>({id:i,rec:r,...match(r),selected:false}));preview.forEach(x=>x.selected=x.kind==='ok');renderPreview();const modal=document.getElementById('desligamentosPreview');if(modal.parentElement!==document.body)document.body.append(modal);modal.classList.remove('hidden');modal.style.display='flex';modal.classList.add('open');modal.querySelector('button')?.focus()}catch(e){console.error(e);alert('Não foi possível ler a planilha: '+e.message)}};
 window.renderPreview=function(){const b=document.getElementById('deslPreviewBody'),s=document.getElementById('deslSummary'),cnt=k=>preview.filter(x=>x.kind===k).length;s.innerHTML=`<div class="desl-stat"><b>${preview.length}</b><span>Linhas lidas</span></div><div class="desl-stat"><b>${cnt('ok')}</b><span>Encontrados ativos</span></div><div class="desl-stat"><b>${cnt('amb')}</b><span>Ambíguos</span></div><div class="desl-stat"><b>${cnt('no')+cnt('already')}</b><span>Não aplicáveis</span></div>`;b.innerHTML=preview.map(x=>{const a=x.a,status=x.kind==='ok'?'<span class="desl-ok">Encontrado</span>':x.kind==='already'?'<span class="desl-amb">Já desligado/inativo</span>':x.kind==='amb'?`<span class="desl-amb">Ambíguo: ${x.cand.length} cadastros</span>`:'<span class="desl-no">Não encontrado</span>';return `<tr><td><input type="checkbox" ${x.selected?'checked':''} ${x.kind!=='ok'?'disabled':''} onchange="selecionarDesligamento(${x.id},this.checked)"></td><td><b>${esc(x.rec.nome)}</b><br><small>${esc(x.rec.sheet)} · linha ${x.rec.row}</small></td><td>${a?esc(a.nome):'-'}</td><td>${a?esc(a.turma||'-')+' / '+esc(uf(a)):'-'}</td><td>${status}</td></tr>`}).join('')};
-window.selecionarDesligamento=(id,v)=>{const x=preview.find(x=>x.id===id);if(x&&x.kind==='ok')x.selected=v};window.marcarTodosDesligamentos=v=>{preview.forEach(x=>x.selected=x.kind==='ok'&&v);renderPreview()};window.fecharPreviewDesligamentos=()=>document.getElementById('desligamentosPreview').classList.remove('open');
+window.selecionarDesligamento=(id,v)=>{const x=preview.find(x=>x.id===id);if(x&&x.kind==='ok')x.selected=v};window.marcarTodosDesligamentos=v=>{preview.forEach(x=>x.selected=x.kind==='ok'&&v);renderPreview()};window.fecharPreviewDesligamentos=()=>{const modal=document.getElementById('desligamentosPreview');modal.classList.remove('open');modal.style.display='none';};
 window.aplicarDesligamentosSelecionados=async function(){const sel=preview.filter(x=>x.kind==='ok'&&x.selected);if(!sel.length)return alert('Nenhum aluno encontrado está selecionado.');if(!confirm(`Aplicar o desligamento em ${sel.length} aluno(s)?\n\nEsta ação preserva os cadastros, mas os remove das listas ativas.`))return;const stamp=`[${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}] - Desligamento aplicado por importação mensal de Excel.`;sel.forEach(x=>{const a=x.a;a.isDesligado=true;a.status='DESLIGADO';a.status_contrato='DESLIGADO';const old=String(a.obs||a.obs_origem||'').trim();a.obs=a.obs_origem=(old?old+'\n\n':'')+stamp;Object.values(DB.planning||{}).forEach(list=>(list||[]).forEach(it=>{if(String(it?.student?.id)===String(a.id)){it.student.isDesligado=true;it.student.status='DESLIGADO';it.obs=a.obs}}))});await saveToStorage();fecharPreviewDesligamentos();if(typeof runFilter==='function')runFilter();if(typeof updateDashboard==='function')updateDashboard();if(typeof renderTable==='function')renderTable();alert(`${sel.length} aluno(s) desligado(s) com sucesso. Os cadastros foram preservados na visualização de desligados.`)};
 function localizarPainelFiltros(){const search=document.getElementById('filterSearch'),reg=document.getElementById('filterRegiao');if(!search||!reg)return null;let p=search.parentElement;while(p&&p!==document.body){if(p.contains(reg)&&p.querySelector('#filterCidade'))return p;p=p.parentElement}return search.closest('.glass-panel')||search.parentElement}
 function menuRoot(){let r=document.getElementById('alunosActionMenus'),filters=localizarPainelFiltros();if(r){if(filters&&r.nextElementSibling!==filters)filters.parentNode.insertBefore(r,filters);return r}if(!filters)return null;r=document.createElement('div');r.id='alunosActionMenus';r.innerHTML=`<div class="amenu" data-menu="cad"><button type="button" class="amenu-btn">👤 Cadastros ▾</button><div class="amenu-list"></div></div><div class="amenu" data-menu="imp"><button type="button" class="amenu-btn">📥 Importações ▾</button><div class="amenu-list"><button type="button" onclick="document.getElementById('desligamentosExcelInput').click()">🚫 Importar desligamentos (Excel)</button></div></div><div class="amenu" data-menu="rel"><button type="button" class="amenu-btn">📊 Relatórios e exportações ▾</button><div class="amenu-list"></div></div><div class="amenu" data-menu="con"><button type="button" class="amenu-btn">☎ Contatos ▾</button><div class="amenu-list"></div></div><div class="amenu" data-menu="fer"><button type="button" class="amenu-btn">🛠 Ferramentas ▾</button><div class="amenu-list"></div></div><div class="amenu-spacer"></div><div class="amenu-note">Clique em um menu para ver os botões</div>`;filters.parentNode.insertBefore(r,filters);r.querySelectorAll('.amenu-btn').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const p=b.closest('.amenu'),open=p.classList.contains('open');r.querySelectorAll('.amenu').forEach(m=>m.classList.remove('open'));if(!open)p.classList.add('open')}));return r}
@@ -13077,7 +13085,7 @@ button[onclick*="openEmailModal"]:disabled,button[onclick*="openRateioModal"]:di
  window.setupPlanningFilters=function(){const r=typeof setupOriginal==='function'?setupOriginal.apply(this,arguments):undefined;aplicarRegiaoUnica();return r};
  function renderHistoricoUsuario(){
   const list=document.getElementById('historyPlanList'),p=perfil();if(!list||!p)return false;
-  const plans=Object.keys(DB.planning||{}).filter(nome=>planoPermitido(nome,p));
+  const plans=planningHistoryNewest94(Object.keys(DB.planning||{}).filter(nome=>planoPermitido(nome,p)));
   let input=document.getElementById('historySearchInput');
   if(!input){const wrap=document.createElement('div');wrap.className='mb-4 relative';wrap.innerHTML='<input type="text" id="historySearchInput" placeholder="Pesquisar roteiro..." class="w-full pl-9 pr-4 py-2 text-sm border rounded-lg bg-slate-50 focus:bg-white focus:border-senac-blue focus:ring-1 outline-none transition-all">';list.parentElement.insertBefore(wrap,list);input=wrap.querySelector('input')}
   input.value='';input.oninput=()=>{const q=norm(input.value);list.querySelectorAll('.history-plan-item').forEach(el=>el.classList.toggle('hidden',!norm(el.dataset.name).includes(q)))};
@@ -13349,7 +13357,7 @@ body.usuario-planejamento-somente #btnPlan{display:flex!important;visibility:vis
  function render(){
   if(!isAdmin())return false;const list=document.getElementById('historyPlanList');if(!list)return false;instalarControles();
   const filtro=document.getElementById('historyOwnerFilterV28')?.value||'todos',termo=N(document.getElementById('historySearchInput')?.value||'');
-  const todos=Object.keys(DB.planning||{}).map(nome=>({nome,dono:dono(nome),qtd:(DB.planning[nome]||[]).length})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const todos=planningHistoryNewest94(Object.keys(DB.planning||{})).map(nome=>({nome,dono:dono(nome),qtd:(DB.planning[nome]||[]).length}));
   const vis=todos.filter(x=>(filtro==='todos'||x.dono===filtro)&&(!termo||N(x.nome).includes(termo)));
   const cont={admin:0,kleber:0,michelly:0,fernando:0};todos.forEach(x=>cont[x.dono]++);
   const resumo=document.getElementById('historyOwnerSummaryV28');if(resumo)resumo.textContent=`Todos: ${todos.length} · Admin: ${cont.admin} · Kleber: ${cont.kleber} · Michelly: ${cont.michelly} · Fernando: ${cont.fernando}`;
@@ -14904,7 +14912,7 @@ for(const name of ['processarFrequenciaPedagogica','processarAtualizacaoSupervis
   window.SenacV29?.refreshActions();return result;
  };
 }
-document.title=document.title.replace(/Versão 55 Corrigida|Revisão V55/,'Revisão V93');
+document.title=document.title.replace(/Versão 55 Corrigida|Revisão V55/,'Revisão V94');
 
 window.SGTV54={version:'54',pendingRenders:()=>pending.size};
 })();
