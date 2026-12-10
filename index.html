@@ -2277,7 +2277,7 @@ function debouncedFilter() { clearTimeout(TIMEOUT_DEBOUNCE); TIMEOUT_DEBOUNCE = 
             let alertObj = { isAlert: false, msg: '' };
             const visitsDone = countVisits(item);
             
-            const isTec = (DB.tec || []).some(t => t.id === item.id);
+            const isTec = window.__statusPass93 ? window.__statusPass93.tecIds.has(item.id) : (DB.tec || []).some(t => t.id === item.id);
             const totalVisitasEsperadas = isTec ? 6 : 3;
 
             let currentDelay = 0;
@@ -3409,6 +3409,16 @@ window.localizarAlunoMestrePlanejamento =
         }
         
 
+        function updateDashboardChart93(key, context, config) {
+            const current = CHART_INSTANCES[key];
+            if (current && current.canvas === context.canvas && current.config.type === config.type) {
+                current.data = config.data;
+                current.update('none');
+                return current;
+            }
+            if (current) current.destroy();
+            return new Chart(context, config);
+        }
         function renderCharts(legacyValue = 0) { 
             const safeLegacy = 0; 
             
@@ -3461,7 +3471,7 @@ window.localizarAlunoMestrePlanejamento =
                 // Gráfico 1: Status Geral
                 const ctxStatus = document.getElementById('chartStatus').getContext('2d'); 
                 if (ctxStatus) { 
-                    if(CHART_INSTANCES.status) { CHART_INSTANCES.status.destroy(); CHART_INSTANCES.status = null; } 
+
                     const counts = { ok: 0, completed: 0, atraso: 0, enc: 0, des: 0 }; 
                     STATE.filter.forEach(i => { 
                         const s = analyzeStatus(i); 
@@ -3471,7 +3481,7 @@ window.localizarAlunoMestrePlanejamento =
                         else if(s.status === 'desligado') counts.des++; 
                         else counts.enc++; 
                     }); 
-                    CHART_INSTANCES.status = new Chart(ctxStatus, { 
+                    CHART_INSTANCES.status = updateDashboardChart93('status', ctxStatus, { 
                         type: 'doughnut', 
                         data: { labels: ['Ativo/Dia', 'Concluído', 'Sem Atendimento', 'Desligado', 'Outros/Enc'], datasets: [{ data: [counts.ok, counts.completed, counts.atraso, counts.des, counts.enc], backgroundColor: ['#10b981', '#3b82f6', '#ef4444', '#475569', '#cbd5e1'], borderWidth: 0 }] }, 
                         plugins: [inlineLabelsPlugin],
@@ -3482,7 +3492,7 @@ window.localizarAlunoMestrePlanejamento =
                 // Gráfico 2: Visitas Realizadas (AGORA DINÂMICO PARA 6 VISITAS)
                 const ctxVis = document.getElementById('chartVisitas').getContext('2d'); 
                 if (ctxVis) { 
-                    if(CHART_INSTANCES.visitas) { CHART_INSTANCES.visitas.destroy(); CHART_INSTANCES.visitas = null; } 
+
                     
                     const isTec = STATE.scope === 'tecnico';
                     const maxV = isTec ? 6 : 3;
@@ -3504,7 +3514,7 @@ window.localizarAlunoMestrePlanejamento =
                         }
                     }); 
                     
-                    CHART_INSTANCES.visitas = new Chart(ctxVis, { 
+                    CHART_INSTANCES.visitas = updateDashboardChart93('visitas', ctxVis, { 
                         type: 'bar', 
                         data: { 
                             labels: vLabels, 
@@ -3518,7 +3528,7 @@ window.localizarAlunoMestrePlanejamento =
                 // Gráfico 3: Regiões
                 const ctxReg = document.getElementById('chartRegioes').getContext('2d'); 
                 if (ctxReg) { 
-                    if(CHART_INSTANCES.regioes) { CHART_INSTANCES.regioes.destroy(); CHART_INSTANCES.regioes = null; } 
+
                     const regionStats = {}; 
                     STATE.filter.forEach(i => { 
                         const r = i.regiao || 'N/A'; 
@@ -3527,7 +3537,7 @@ window.localizarAlunoMestrePlanejamento =
                         if (checkServed(i)) regionStats[r].served++; 
                     }); 
                     const sortedRegions = Object.keys(regionStats).map(key => ({ region: key, ...regionStats[key] })).sort((a, b) => b.total - a.total).slice(0, 10); 
-                    CHART_INSTANCES.regioes = new Chart(ctxReg, { 
+                    CHART_INSTANCES.regioes = updateDashboardChart93('regioes', ctxReg, { 
                         type: 'bar', 
                         data: { labels: sortedRegions.map(i => i.region), datasets: [{ label: 'Alunos', data: sortedRegions.map(i => i.total), backgroundColor: '#004587' }, { label: 'Atendidos', data: sortedRegions.map(i => i.served), backgroundColor: '#f97316' }] }, 
                         plugins: [inlineLabelsPlugin],
@@ -15148,5 +15158,31 @@ window.sendMailTo=function(id,email,host){
  const close=document.createElement('button');close.className='wf-btn';close.textContent='Fechar';close.onclick=()=>modal.remove();if(host){box.style.cssText='max-width:none;width:100%;max-height:none;border:1px solid #cbd5e1;margin-top:12px';host.replaceChildren(box);}else{box.append(close);modal.append(box);document.body.append(modal);}
 };
 })();
-</script></body>
+</script><script id="performance-v93">
+(function(){
+ const analyze = window.analyzeStatus;
+ window.analyzeStatus = function(item){
+  const pass = window.__statusPass93;
+  if (!pass || !item || typeof item !== 'object') return analyze.apply(this,arguments);
+  if (!pass.cache.has(item)) pass.cache.set(item,analyze.apply(this,arguments));
+  return pass.cache.get(item);
+ };
+ const renders93 = new Map();
+ for(const name of ['renderTable','renderPagination','renderCharts','renderMapaBrasil']){
+  const render = window[name];if(typeof render!=='function')continue;
+  window[name]=function(){if(window.__statusPass93){renders93.set(name,{render,context:this,args:Array.from(arguments)});return;}return render.apply(this,arguments);};
+ }
+ const filter = window.runFilter;
+ window.runFilter = function(){
+  if (window.__statusPass93) return filter.apply(this,arguments);
+  window.__statusPass93 = {cache:new WeakMap(),tecIds:new Set((DB.tec||[]).map(a=>a.id))};
+  try {
+   const result=filter.apply(this,arguments);
+   for(const task of renders93.values())task.render.apply(task.context,task.args);
+   return result;
+  } finally {renders93.clear();window.__statusPass93=null;}
+ };
+})();
+</script>
+</body>
 </html>
