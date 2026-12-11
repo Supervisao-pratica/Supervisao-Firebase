@@ -1,0 +1,387 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================
+    // AUTENTICACAO E PERFIS
+    // =========================================================
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email is string;
+    }
+
+    function mail() {
+      return request.auth.token.email.lower();
+    }
+
+    function admin() {
+      return signedIn()
+        && mail() == 'michel.farias@pr.senac.br';
+    }
+
+    function visitor() {
+      return signedIn()
+        && mail() == 'visitante@senac.br';
+    }
+
+    function owner(id) {
+      return signedIn() && (
+        (id == 'kleber'
+          && mail() == 'kleber.sato@docente.pr.senac.br')
+        ||
+        (id == 'michelly'
+          && mail() == 'michelly.gronkoski@docente.pr.senac.br')
+        ||
+        (id == 'fernando'
+          && mail() == 'fernando.scaraveli@docente.pr.senac.br')
+      );
+    }
+
+    function userId() {
+      return owner('kleber') ? 'kleber' :
+             owner('michelly') ? 'michelly' :
+             owner('fernando') ? 'fernando' : '';
+    }
+
+    function operational() {
+      return userId() != '';
+    }
+
+    // =========================================================
+    // IDENTIFICACAO DOS DOCUMENTOS DO FLUXO V55
+    // =========================================================
+    function ownFlowId(id) {
+      return operational()
+        && id.matches('^fluxo_' + userId() + '_.+$');
+    }
+
+    function validFlowCreate(documentId) {
+      return ownFlowId(documentId)
+        && request.resource.data.keys().hasOnly([
+          'schema',
+          'ownerId',
+          'ownerEmail',
+          'ownerName',
+          'contexto',
+          'status',
+          'requestedMode',
+          'generation',
+          'baseCount',
+          'baseBytes',
+          'baseChecksum',
+          'payloadCount',
+          'payloadBytes',
+          'payloadChecksum',
+          'revision',
+          'submittedAt',
+          'updatedAt'
+        ])
+        && request.resource.data.schema == 'senac-fluxo-v55'
+        && request.resource.data.ownerId == userId()
+        && request.resource.data.ownerEmail is string
+        && request.resource.data.ownerEmail.lower() == mail()
+        && request.resource.data.ownerName is string
+        && request.resource.data.contexto is string
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.requestedMode in [
+          'aguardando_aprovacao',
+          'concluido'
+        ]
+        && request.resource.data.generation is string
+        && request.resource.data.baseCount is int
+        && request.resource.data.baseCount > 0
+        && request.resource.data.baseBytes is int
+        && request.resource.data.baseBytes >= 0
+        && request.resource.data.baseChecksum is string
+        && request.resource.data.payloadCount is int
+        && request.resource.data.payloadCount > 0
+        && request.resource.data.payloadBytes is int
+        && request.resource.data.payloadBytes >= 0
+        && request.resource.data.payloadChecksum is string
+        && request.resource.data.revision is int
+        && request.resource.data.revision >= 1
+        && request.resource.data.submittedAt == request.time
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    function validFlowResubmit(documentId) {
+      return ownFlowId(documentId)
+        && resource.data.schema == 'senac-fluxo-v55'
+        && resource.data.ownerId == userId()
+        && resource.data.ownerEmail is string
+        && resource.data.ownerEmail.lower() == mail()
+        && request.resource.data.keys().hasOnly([
+          'schema',
+          'ownerId',
+          'ownerEmail',
+          'ownerName',
+          'contexto',
+          'status',
+          'requestedMode',
+          'generation',
+          'baseCount',
+          'baseBytes',
+          'baseChecksum',
+          'payloadCount',
+          'payloadBytes',
+          'payloadChecksum',
+          'revision',
+          'submittedAt',
+          'updatedAt'
+        ])
+        && request.resource.data.schema == 'senac-fluxo-v55'
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.ownerEmail == resource.data.ownerEmail
+        && request.resource.data.ownerName == resource.data.ownerName
+        && request.resource.data.contexto == resource.data.contexto
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.requestedMode in [
+          'aguardando_aprovacao',
+          'concluido'
+        ]
+        && request.resource.data.generation is string
+        && request.resource.data.baseCount is int
+        && request.resource.data.baseCount > 0
+        && request.resource.data.baseBytes is int
+        && request.resource.data.baseBytes >= 0
+        && request.resource.data.baseChecksum is string
+        && request.resource.data.payloadCount is int
+        && request.resource.data.payloadCount > 0
+        && request.resource.data.payloadBytes is int
+        && request.resource.data.payloadBytes >= 0
+        && request.resource.data.payloadChecksum is string
+        && request.resource.data.revision is int
+        && request.resource.data.revision == resource.data.revision + 1
+        && request.resource.data.submittedAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'requestedMode',
+          'generation',
+          'baseCount',
+          'baseBytes',
+          'baseChecksum',
+          'payloadCount',
+          'payloadBytes',
+          'payloadChecksum',
+          'revision',
+          'submittedAt',
+          'updatedAt',
+          'approvedBy',
+          'approvedAt',
+          'decidedBy',
+          'decidedAt',
+          'decisionReason',
+          'conflictCount'
+        ]);
+    }
+
+    function validFlowPart() {
+      return request.resource.data.keys().hasOnly([
+          'generation',
+          'kind',
+          'index',
+          'content',
+          'ownerEmail'
+        ])
+        && request.resource.data.generation is string
+        && request.resource.data.kind in ['base', 'payload']
+        && request.resource.data.index is int
+        && request.resource.data.index >= 0
+        && request.resource.data.content is string
+        && request.resource.data.content.size() <= 450000
+        && request.resource.data.ownerEmail is string
+        && request.resource.data.ownerEmail.lower() == mail();
+    }
+
+    // =========================================================
+    // COLABORACAO, PRESENCA E RESPOSTAS REGIONAIS V29
+    // =========================================================
+    function validCollaboration(id) {
+      return owner(id)
+        && request.resource.data.keys().hasOnly([
+          'schema',
+          'userId',
+          'email',
+          'version',
+          'ops',
+          'reviewedErrors',
+          'updatedAt'
+        ])
+        && request.resource.data.schema == 'senac-collaboration-v29'
+        && request.resource.data.userId == id
+        && request.resource.data.email is string
+        && request.resource.data.email.lower() == mail()
+        && request.resource.data.version is string
+        && request.resource.data.ops is list
+        && request.resource.data.ops.size() <= 2000
+        && (
+          !('reviewedErrors' in request.resource.data)
+          || (
+            request.resource.data.reviewedErrors is list
+            && request.resource.data.reviewedErrors.size() <= 1000
+          )
+        )
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    function validPresence(id) {
+      return owner(id)
+        && request.resource.data.keys().hasOnly([
+          'userId',
+          'email',
+          'online',
+          'lastSeen'
+        ])
+        && request.resource.data.userId == id
+        && request.resource.data.email is string
+        && request.resource.data.email.lower() == mail()
+        && request.resource.data.online is bool
+        && request.resource.data.lastSeen == request.time;
+    }
+
+    function canReadResponse(id) {
+      return
+        (owner('kleber')
+          && (
+            id == 'resposta_kleber'
+            || id.matches('^resposta_kleber__.+__[0-9]{5}$')
+          ))
+        ||
+        (owner('michelly')
+          && (
+            id == 'resposta_michelly'
+            || id.matches('^resposta_michelly__.+__[0-9]{5}$')
+          ))
+        ||
+        (owner('fernando')
+          && (
+            id == 'resposta_fernando'
+            || id.matches('^resposta_fernando__.+__[0-9]{5}$')
+          ));
+    }
+
+    // =========================================================
+    // BASE PRINCIPAL OFICIAL
+    // =========================================================
+    // Somente contagens agregadas, sem cadastros, contatos ou históricos.
+    match /banco_senac/consulta_visitante {
+      allow get: if admin() || visitor();
+      allow list: if admin();
+      allow write: if admin();
+    }
+
+    match /banco_senac/dados_principais {
+      allow read: if admin();
+      allow create, update, delete: if admin();
+
+      match /partes/{partId} {
+        allow read: if admin();
+        allow create, update, delete: if admin();
+      }
+    }
+
+    // =========================================================
+    // PRESENCA
+    // =========================================================
+    match /banco_senac/presenca_kleber {
+      allow read: if admin() || owner('kleber');
+      allow create, update: if validPresence('kleber');
+      allow delete: if admin();
+    }
+
+    match /banco_senac/presenca_michelly {
+      allow read: if admin() || owner('michelly');
+      allow create, update: if validPresence('michelly');
+      allow delete: if admin();
+    }
+
+    match /banco_senac/presenca_fernando {
+      allow read: if admin() || owner('fernando');
+      allow create, update: if validPresence('fernando');
+      allow delete: if admin();
+    }
+
+    // =========================================================
+    // COLABORACOES REGIONAIS
+    // =========================================================
+    match /banco_senac/colaboracao_kleber {
+      allow read: if admin() || owner('kleber');
+      allow create, update: if admin() || validCollaboration('kleber');
+      allow delete: if admin();
+    }
+
+    match /banco_senac/colaboracao_michelly {
+      allow read: if admin() || owner('michelly');
+      allow create, update: if admin() || validCollaboration('michelly');
+      allow delete: if admin();
+    }
+
+    match /banco_senac/colaboracao_fernando {
+      allow read: if admin() || owner('fernando');
+      allow create, update: if admin() || validCollaboration('fernando');
+      allow delete: if admin();
+    }
+
+    // =========================================================
+    // RESPOSTAS REGIONAIS E DOCUMENTOS DE FLUXO V55
+    // =========================================================
+    match /banco_senac/{documentId} {
+      allow get: if admin()
+        || canReadResponse(documentId)
+        || ownFlowId(documentId);
+
+      // Necessario para o administrador consultar a caixa Recebidos.
+      allow list: if admin();
+
+      allow create: if admin()
+        || validFlowCreate(documentId);
+
+      allow update: if admin()
+        || validFlowResubmit(documentId);
+
+      allow delete: if admin();
+
+      // Partes segmentadas dos pacotes fluxo_* V55.
+      match /partes/{partId} {
+        allow read: if admin()
+          || (
+            ownFlowId(documentId)
+            && resource.data.ownerEmail is string
+            && resource.data.ownerEmail.lower() == mail()
+          );
+
+        allow create, update: if admin()
+          || (
+            ownFlowId(documentId)
+            && validFlowPart()
+          );
+
+        allow delete: if admin();
+      }
+    }
+
+    // =========================================================
+    // MIGRACAO E BACKUPS
+    // =========================================================
+    match /sistema/{document=**} {
+      allow read: if admin();
+      allow write: if false;
+    }
+
+    match /backups_semanais/{document=**} {
+      allow read, write: if admin();
+    }
+
+    match /backups_versoes/{document=**} {
+      allow read, write: if admin();
+    }
+
+    // =========================================================
+    // BLOQUEIO PADRAO
+    // =========================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

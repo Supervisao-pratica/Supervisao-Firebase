@@ -3,9 +3,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"/>
-<meta name="sgt-build" content="V94-IMPORTACAO-HISTORICO-2026-12-10"/>
+<meta name="sgt-build" content="V95-VISITANTE-2026-12-11"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>S.G.T. - Gestão de Turmas - Revisão V94</title>
+<title>S.G.T. - Gestão de Turmas - Revisão V95</title>
 <link href="./manifest.webmanifest" rel="manifest"/><meta content="#004587" name="theme-color"/>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
@@ -13433,6 +13433,66 @@ function apply(data,report){for(const p of report.repairs){const s=(data[p.kind]
 window.SenacVisits85={scan,apply,day};
 })();
 </script>
+<style id="visitor-v95-style">body.visitor-summary95 > :not(#visitorSummary95):not(script):not(style){display:none!important}
+#visitorSummary95{max-width:1200px;margin:0 auto;padding:24px;font-family:Arial,sans-serif;color:#004587}
+#visitorSummary95 header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:3px solid #f7941d;padding-bottom:20px}
+#visitorSummary95 h1{font-size:25px;margin:12px 0}
+#visitorSummary95 p{font-size:14px;line-height:1.5;margin:16px 0}
+#visitorSummary95 button,#visitorSummary95 select{border:1px solid #aabed5;border-radius:7px;background:white;padding:10px;color:#004587;min-height:44px;font-size:14px}
+#visitorSummary95 button{cursor:pointer;font-weight:700}#visitorSummary95 button:disabled{opacity:.6}
+.visitor-filters95{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:24px 0}
+.visitor-filters95 label{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:bold}
+#visitorTotals95{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin:20px 0}
+#visitorTotals95 article{border:1px solid #cbd5e1;background:white;border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:12px}
+#visitorTotals95 strong{font-size:32px}#visitorTotals95 span{font-size:14px}
+@media(max-width:600px){#visitorSummary95{padding:16px}#visitorSummary95 h1{font-size:21px}#visitorTotals95{grid-template-columns:repeat(2,minmax(0,1fr))}#visitorTotals95 article{padding:16px}}
+</style>
+<script id="visitor-v95-script">/* Consulta agregada: nenhum registro individual integra o documento publicado. */
+window.buildVisitorSummary95 = function(data, now = new Date()) {
+ const groups=new Map(),norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
+ for(const tipo of ['quali','tec']) for(const a of data[tipo]||[]) {
+  let uf=norm(a.uf||a.estado||a.empresa?.uf||a.empresa?.estado||a.ufEmpresa);if(uf==='PARANA')uf='PR';
+  if(!/^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$/.test(uf))uf='Não informada';
+  const dims={tipo,uf,regiao:String(a.regiao||'Não informada').trim(),cidade:String(a.cidade||'Não informada').trim()},key=JSON.stringify(dims);
+  if(!groups.has(key))groups.set(key,{...dims,total:0,ativos:0,desligados:0,encerrados:0,visitas:0});
+  const g=groups.get(key),obs=norm(a.obs_origem);
+  g.total++;g.visitas+=(a.visits||[]).filter(v=>v.ok===true).length;
+  if(a.isDesligado||['DESLIGAMENTO','DESLIGADO','CANCELADO','EVASAO'].some(x=>obs.includes(x)))g.desligados++;
+  else if(a.fim&&now>new Date(a.fim))g.encerrados++;else g.ativos++;
+ }
+ return {schema:'senac-visitor-aggregate-v95',rows:[...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([,v])=>v)};
+};
+window.openVisitorSummary95 = function() {
+ window.APP_READ_ONLY=true;document.body.classList.add('visitor-summary95');
+ document.getElementById('loginPage')?.classList.add('hidden');document.getElementById('globalLoader')?.classList.add('hidden');
+ let panel=document.getElementById('visitorSummary95');if(panel)return;
+ panel=document.createElement('main');panel.id='visitorSummary95';
+ panel.innerHTML='<header><div><b>Senac · Supervisão da prática profissional</b><h1>Consulta de indicadores</h1><p>Visitante · somente leitura · dados agregados, sem identificação dos alunos</p></div><button id="visitorExit95" type="button">Sair</button></header><section class="visitor-filters95" aria-label="Filtros dos indicadores"></section><p id="visitorMessage95" role="status">Carregando indicadores…</p><section id="visitorTotals95" aria-label="Indicadores"></section><button id="visitorRefresh95" type="button">Atualizar indicadores</button>';
+ document.body.append(panel);
+ const filters=[['base','Base',['Todas','Paraná','Rede']],['tipo','Modalidade',['Todas','Qualificação','Técnica']],['uf','UF',[]],['regiao','Região',[]],['cidade','Cidade',[]]];
+ for(const [id,title,values] of filters){const label=document.createElement('label');label.textContent=title;const select=document.createElement('select');select.id='visitor-'+id;label.append(select);panel.querySelector('.visitor-filters95').append(label);if(values.length)values.forEach((v,i)=>select.add(new Option(v,i?String(i):'')));else select.add(new Option('Todas',''));select.onchange=()=>render(id);}
+ let rows=[];
+ function render(changed){
+  let filtered=rows;const val=id=>document.getElementById('visitor-'+id).value;
+  if(val('base'))filtered=filtered.filter(r=>val('base')==='1'?r.uf==='PR':r.uf!=='PR');
+  if(val('tipo'))filtered=filtered.filter(r=>r.tipo===(val('tipo')==='1'?'quali':'tec'));
+  const order=['base','tipo','uf','regiao','cidade'];
+  for(const field of ['uf','regiao','cidade']){const el=document.getElementById('visitor-'+field),old=changed&&order.indexOf(changed)<order.indexOf(field)?'':el.value;el.replaceChildren(new Option('Todas',''));[...new Set(filtered.map(r=>r[field]))].sort((a,b)=>a.localeCompare(b,'pt-BR')).forEach(v=>el.add(new Option(v,v)));if([...el.options].some(o=>o.value===old))el.value=old;if(el.value)filtered=filtered.filter(r=>r[field]===el.value);}
+  const target=document.getElementById('visitorTotals95');target.replaceChildren();
+  for(const [key,label] of [['total','Alunos na base'],['ativos','Contratos ativos'],['desligados','Desligados'],['encerrados','Contratos encerrados'],['visitas','Visitas registradas']]){const card=document.createElement('article'),n=document.createElement('strong'),text=document.createElement('span');n.textContent=filtered.reduce((sum,r)=>sum+r[key],0).toLocaleString('pt-BR');text.textContent=label;card.append(n,text);target.append(card);}
+ }
+ window.receiveVisitorSummary95=function(doc){
+  const d=doc.exists?doc.data():null;
+  if(!d||d.schema!=='senac-visitor-aggregate-v95'||!Array.isArray(d.rows))throw Error('Os indicadores ainda não foram publicados pelo administrador.');
+  const keys=['tipo','uf','regiao','cidade','total','ativos','desligados','encerrados','visitas'];
+  if(d.rows.some(r=>Object.keys(r).some(k=>!keys.includes(k))||keys.some(k=>['tipo','uf','regiao','cidade'].includes(k)?typeof r[k]!=='string':!Number.isSafeInteger(r[k])||r[k]<0)))throw Error('Formato dos indicadores inválido.');
+  rows=d.rows;render();const date=d.updatedAt?.toDate?.()||new Date(d.updatedAt||0);
+  document.getElementById('visitorMessage95').textContent='Indicadores publicados em '+(isNaN(+date)?'data não informada':date.toLocaleString('pt-BR'))+(doc.metadata?.fromCache?' · cópia local; aguardando conexão.':'.');
+ };
+ panel.querySelector('#visitorExit95').onclick=()=>logout();
+ panel.querySelector('#visitorRefresh95').onclick=async function(){this.disabled=true;try{const doc=await firebase.firestore().collection('banco_senac').doc('consulta_visitante').get({source:'server'});window.receiveVisitorSummary95(doc);}catch(e){document.getElementById('visitorMessage95').textContent='Não foi possível atualizar os indicadores. Tente novamente quando houver conexão.';}finally{this.disabled=false;}};
+};
+</script>
 <script id="senac-v29-script">
 
 
@@ -13851,8 +13911,39 @@ const REGIONAL_CHUNK_SIZE_V291=240000;
 function regionalChunkRefV291(userId,generation,index){
  return ref('resposta_'+userId+'__'+generation+'__'+String(index).padStart(5,'0'));
 }
+let visitorPublished95='',visitorSource95='',visitorJob95=null,visitorNext95=null;
+let visitorIdle95=null,visitorPendingData95=null;
+function queueVisitorSummary95(data,expectedGeneration){
+ if(!admin())return;
+ const source=String(expectedGeneration)+'|'+new Date().toDateString();
+ if(source===visitorSource95||source===visitorNext95?.source)return;
+ visitorPendingData95={data,expectedGeneration};
+ if(visitorIdle95!==null)return;
+ const run=()=>{visitorIdle95=null;const next=visitorPendingData95;visitorPendingData95=null;if(!next||!admin())return;try{publishVisitorSummary95(next.data,next.expectedGeneration);}catch(e){console.warn('Consulta agregada não atualizada; fluxo principal preservado.',e);}};
+ visitorIdle95=typeof requestIdleCallback==='function'?requestIdleCallback(run,{timeout:2000}):setTimeout(run,100);
+}
+function publishVisitorSummary95(data,expectedGeneration){
+ if(!admin())return;
+ const source=String(expectedGeneration)+'|'+new Date().toDateString();
+ if(source===visitorSource95||source===visitorNext95?.source)return;
+ const summary=window.buildVisitorSummary95(data),json=JSON.stringify(summary);
+ if(json===visitorPublished95){visitorSource95=source;return;}
+ if(new TextEncoder().encode(json).length>750000){console.warn('Consulta do visitante excedeu o limite preventivo; base principal preservada.');return;}
+ visitorNext95={summary,json,expectedGeneration,source};
+ if(visitorJob95)return;
+ visitorJob95=(async()=>{while(visitorNext95){const next=visitorNext95;visitorNext95=null;
+  try{const published=await firebase.firestore().runTransaction(async tx=>{
+   const root=await tx.get(ref('dados_principais')),old=await tx.get(ref('consulta_visitante'));
+   if(!root.exists||String(root.data().generation||root.data().updatedAt||'')!==String(next.expectedGeneration||''))return false;
+   if(!old.exists||JSON.stringify({schema:old.data().schema,rows:old.data().rows})!==next.json)tx.set(ref('consulta_visitante'),{...next.summary,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+   return true;
+  });if(published){visitorPublished95=next.json;visitorSource95=next.source;}}catch(e){console.warn('Indicadores do visitante não atualizados; salvamento principal preservado.',e);}
+ }})().finally(()=>{visitorJob95=null;});
+}
+
 async function publishRegions(data, expectedGeneration=generation){
  if(!admin())return;
+ queueVisitorSummary95(data,expectedGeneration);
  const f=firebase.firestore();
  for(const [e,p] of Object.entries(USERS)){
   const main=ref('resposta_'+p.id);
@@ -14175,6 +14266,15 @@ window.loadFromStorage=async()=>ready?clone(DB):null;
 window.carregarBaseAposAutenticacao=async function(){
  const user=firebase.auth().currentUser;if(!user)return;const token=user.uid;if(session===token)return;session=token;
  if(!admin()&&!profile()&&email()!=='visitante@senac.br'){await firebase.auth().signOut();throw Error('Conta sem perfil autorizado no sistema.');}
+ if(email()==='visitante@senac.br'){
+  ready=false;window.APP_READ_ONLY=true;DB={quali:[],tec:[],planning:{}};window.DB=DB;STATE.filter=[];
+  window.openVisitorSummary95();
+  // O cache integral antigo nunca é carregado por este perfil.
+  try{const db=await dbPromise;await new Promise((ok,no)=>{const tx=db.transaction(STORE_NAME,'readwrite'),store=tx.objectStore(STORE_NAME);store.delete('v29:'+token);store.delete('v42:previous:'+token);tx.oncomplete=ok;tx.onerror=()=>no(tx.error);});}catch(e){console.warn('Cache antigo do visitante não removido; leitura continua bloqueada.',e);}
+  if(token!==session)return;
+  stops.push(ref('consulta_visitante').onSnapshot({includeMetadataChanges:true},doc=>{if(token!==session)return;try{window.receiveVisitorSummary95(doc);}catch(e){document.getElementById('visitorMessage95').textContent=e.message;}},()=>{document.getElementById('visitorMessage95').textContent='Consulta indisponível. Entre novamente ou verifique a conexão.';}));
+  return;
+ }
  ready=false;cloudConfirmed38=false;window.APP_READ_ONLY=true;openShell();startPresenceV297();tell('Autenticado; carregando dados autorizados…');
  setTimeout(()=>{if(token===session&&!cloudConfirmed38)tell('Aguardando confirmação da nuvem. A base local, quando disponível, permanece preservada.',true)},15000);
  const cached=await localRead();if(token!==session)return;
@@ -14912,7 +15012,7 @@ for(const name of ['processarFrequenciaPedagogica','processarAtualizacaoSupervis
   window.SenacV29?.refreshActions();return result;
  };
 }
-document.title=document.title.replace(/Versão 55 Corrigida|Revisão V55/,'Revisão V94');
+document.title=document.title.replace(/Versão 55 Corrigida|Revisão V55/,'Revisão V95');
 
 window.SGTV54={version:'54',pendingRenders:()=>pending.size};
 })();
